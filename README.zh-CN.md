@@ -9,12 +9,6 @@
 </p>
 
 <p align="center">
-  <strong>macOS 菜单栏</strong>
-  <img src="docs/images/macos-menu-bar.png" width="64" align="middle" alt="Panel Stats 在 macOS 上的双环图标">
-  外环显示 CPU 使用率，内环显示内存使用率
-</p>
-
-<p align="center">
   <img src="docs/images/overview.png" width="32%" alt="六张监控卡片与进程排行">
   <img src="docs/images/cpu-detail.png" width="32%" alt="分核负载、CPU 使用率与封装温度">
   <img src="docs/images/network-detail.png" width="32%" alt="上下行速率曲线与 Wi-Fi 连接信息">

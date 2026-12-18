@@ -9,12 +9,6 @@ A system monitor for the **GNOME top bar** and **macOS menu bar**, built with Ru
 </p>
 
 <p align="center">
-  <strong>macOS menu bar</strong>
-  <img src="docs/images/macos-menu-bar.png" width="64" align="middle" alt="Panel Stats on macOS">
-  CPU on the outer ring, memory on the inner ring
-</p>
-
-<p align="center">
   <img src="docs/images/overview.png" width="32%" alt="Six live metrics and a ranked process list">
   <img src="docs/images/cpu-detail.png" width="32%" alt="Per-core load, CPU usage and package temperature">
   <img src="docs/images/network-detail.png" width="32%" alt="Download and upload rates alongside Wi-Fi connection details">

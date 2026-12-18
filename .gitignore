@@ -1,1 +1,5 @@
 /target/
+/linux/node_modules/
+/result
+/.direnv/
+/.DS_Store

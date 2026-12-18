@@ -41,6 +41,16 @@ Wi-Fi 显示发送侧链路速率。macOS 读取当前 Wi-Fi 名称需要定位�
 两端使用 `$XDG_CONFIG_HOME/panel-stats.json`，默认路径为 `~/.config/panel-stats.json`。
 
 
+## Nix 安装
+
+支持 x86_64 Linux 上的 GNOME Shell 51 和 Apple Silicon Mac。默认包从 [GitHub Releases](https://github.com/lu5je0/panel-stats/releases) 下载匹配平台的预编译文件，按 `release.json` 校验 SHA-256。Linux 包包含扩展和 Rust 程序，macOS 包包含已做本地签名的应用。
+
+```sh
+nix build github:lu5je0/panel-stats
+```
+
+在 NixOS 桌面配置中将 `inputs.panel-stats.packages.${pkgs.stdenv.hostPlatform.system}.default` 加入 `environment.systemPackages`，重新登录后启用 `panel-stats@lu5je0`。macOS 可通过 nix-darwin 安装并从应用目录打开。
+
 ## 运行方式
 
 - `src/` 包含两端共用的 GPUI 界面、图表、搜索、进程管理、设置和采样调度。`shared/icons/` 中的图标编译进程序。
@@ -51,20 +61,21 @@ Wi-Fi 显示发送侧链路速率。macOS 读取当前 Wi-Fi 名称需要定位�
 
 nix-darwin 将应用安装到 `/Applications/Nix Apps/Panel Stats.app`，可在设置页关闭登录启动。右下角的「退出监控」会退出当前应用和采样服务，保留登录启动偏好。通过用户 profile 单独安装时，由应用管理 `~/Library/LaunchAgents/com.lu5je0.panel-stats.plist`。
 
-## 构建和验证
+## 本地开发和验证
 
-在仓库根目录运行 `nix build .#panel-stats --no-link`。`rust.nix` 将第三方依赖编译结果单独存入 Nix store。只改应用源码、桥接代码或图标时复用这些产物。修改 `Cargo.toml`、`Cargo.lock`、工具链或依赖的构建环境后会重新构建依赖。
-
-在包目录运行以下命令检查 Rust 部分。
+在仓库根目录用 Cargo 增量编译。缓存保留在 `target/debug`，修改源码后直接重复运行即可。
 
 ```sh
-nix-shell shell.nix --run 'cargo test --locked'
+nix develop -c cargo build --locked
+nix develop -c cargo test --locked
 ```
 
-GNOME 扩展使用 TypeScript 和 esbuild。单独检查扩展需要 Node.js 24 或更新版本。
+Linux 开发版可用下列命令编译 Rust、执行测试并打包 GNOME 扩展。最后输出的目录可用于本地热加载。开发版直接启动本地编译的二进制。
 
 ```sh
-npm ci --prefix linux --ignore-scripts
-tsc -p linux
-node --test linux/tests/linux.test.mjs
+nix develop -c bash linux/dev.sh
 ```
+
+检查 TypeScript 类型需要在 `nix develop` 环境下执行 `npm ci --prefix linux --ignore-scripts` 和 `tsc -p linux`。
+
+使用 `nix build .#source` 从源码构建完整应用。Rust 依赖在 Nix store 中单独缓存。发布时使用 `v<版本>` 标签，上传 `panel-stats-x86_64-linux.tar.gz` 和 `panel-stats-aarch64-darwin.tar.gz`，同步更新 `release.json` 中的版本和两份归档的哈希。

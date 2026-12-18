@@ -5,6 +5,10 @@
 运行在 **GNOME 顶栏**和 **macOS 菜单栏**的系统监控工具，使用 Rust 和 GPUI 开发。
 
 <p align="center">
+  <img src="docs/images/top-bar.png" width="98%" alt="GNOME 顶栏左侧的 CPU 和内存双环">
+</p>
+
+<p align="center">
   <img src="docs/images/overview.png" width="32%" alt="六张监控卡片与进程排行">
   <img src="docs/images/cpu-detail.png" width="32%" alt="分核负载、CPU 使用率与封装温度">
   <img src="docs/images/network-detail.png" width="32%" alt="上下行速率曲线与 Wi-Fi 连接信息">

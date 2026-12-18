@@ -5,12 +5,16 @@ English · [简体中文](README.zh-CN.md) · [Releases](https://github.com/lu5j
 A system monitor for the **GNOME top bar** and **macOS menu bar**, built with Rust and GPUI.
 
 <p align="center">
+  <img src="docs/images/top-bar.png" width="98%" alt="CPU and memory rings on the left of the GNOME top bar">
+</p>
+
+<p align="center">
   <img src="docs/images/overview.png" width="32%" alt="Six live metrics and a ranked process list">
   <img src="docs/images/cpu-detail.png" width="32%" alt="Per-core load, CPU usage and package temperature">
   <img src="docs/images/network-detail.png" width="32%" alt="Download and upload rates alongside Wi-Fi connection details">
 </p>
 
-Two rings show CPU and memory usage. Click a card to explore up to an hour of history, check temperatures, or find which processes are using bandwidth. History stays in memory.
+The outer ring shows CPU usage and the inner ring shows memory usage. Click a card to explore up to an hour of history, check temperatures, or find which processes are using bandwidth. History stays in memory.
 
 *Screenshots show the Chinese interface on GNOME with sample data.*
 

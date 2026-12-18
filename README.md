@@ -9,14 +9,20 @@ A system monitor for the **GNOME top bar** and **macOS menu bar**, built with Ru
 </p>
 
 <p align="center">
+  <strong>macOS menu bar</strong>
+  <img src="docs/images/macos-menu-bar.png" width="64" align="middle" alt="Panel Stats on macOS">
+  CPU on the outer ring, memory on the inner ring
+</p>
+
+<p align="center">
   <img src="docs/images/overview.png" width="32%" alt="Six live metrics and a ranked process list">
   <img src="docs/images/cpu-detail.png" width="32%" alt="Per-core load, CPU usage and package temperature">
   <img src="docs/images/network-detail.png" width="32%" alt="Download and upload rates alongside Wi-Fi connection details">
 </p>
 
-The outer ring shows CPU usage and the inner ring shows memory usage. Click a card to explore up to an hour of history, check temperatures, or find which processes are using bandwidth. History stays in memory.
+Click a card to explore up to an hour of history, check temperatures, or find which processes are using bandwidth. History stays in memory.
 
-*Screenshots show the Chinese interface on GNOME with sample data.*
+*The panel screenshots show GNOME with the Chinese interface. All images use sample data.*
 
 ## Install
 

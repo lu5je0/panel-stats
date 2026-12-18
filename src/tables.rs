@@ -36,12 +36,33 @@ impl Panel {
             )
     }
 
+    pub(super) fn scroll_links(
+        &mut self,
+        event: &ScrollWheelEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let scroll = &self.links_scroll;
+        // Forward gestures over the chart and tabs. GPUI scrolls the list itself.
+        if scroll.bounds().contains(&event.position) {
+            return;
+        }
+        let dy = event.delta.pixel_delta(window.line_height()).y;
+        let offset = scroll.offset();
+        let y = (offset.y + dy).clamp(-scroll.max_offset().height, px(0.));
+        if y != offset.y {
+            scroll.set_offset(point(offset.x, y));
+            cx.notify();
+        }
+    }
+
     pub(super) fn links(&self) -> impl IntoElement {
         let mut list = col()
             .id("links")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.links_scroll)
             .gap(px(9.));
         if self.sample.links.is_empty() {
             list = list.child(label("没有活动的物理网卡", 12., MUTED));

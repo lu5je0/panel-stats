@@ -100,6 +100,7 @@ impl Panel {
         self.page = page;
         self.history.reset_scale();
         self.traffic = false;
+        self.links_scroll.set_offset(Point::default());
         self.filter.clear();
         self.confirm = None;
         self.error = None;
@@ -841,7 +842,10 @@ impl Panel {
                 body = if self.traffic {
                     body.child(self.table(true, cx))
                 } else {
-                    body.child(self.links())
+                    // Constrain the viewport to the space below the chart and tabs.
+                    body.min_h_0()
+                        .child(self.links())
+                        .on_scroll_wheel(cx.listener(Self::scroll_links))
                 };
             }
             Disk => body = body.child(self.table(false, cx)),

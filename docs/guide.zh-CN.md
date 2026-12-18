@@ -78,4 +78,10 @@ nix develop -c bash linux/dev.sh
 
 检查 TypeScript 类型需要在 `nix develop` 环境下执行 `npm ci --prefix linux --ignore-scripts` 和 `tsc -p linux`。
 
-使用 `nix build .#source` 从源码构建完整应用。Rust 依赖在 Nix store 中单独缓存。发布时使用 `v<版本>` 标签，上传 `panel-stats-x86_64-linux.tar.gz` 和 `panel-stats-aarch64-darwin.tar.gz`，同步更新 `release.json` 中的版本和两份归档的哈希。
+使用 `nix build .#source` 从源码构建完整应用。Rust 依赖在 Nix store 中单独缓存。
+
+## 发布
+
+推送与 `Cargo.toml` 版本一致的 `vX.Y.Z` 标签。GitHub Actions 分别在 Linux x86_64 和 macOS ARM64 上测试、打包，两边成功后一起发布到 GitHub Release。
+
+下载两份归档和 `SHA256SUMS`，用 `shasum -a 256 -c SHA256SUMS` 校验。用 `nix hash file --sri <归档>` 计算各自的哈希，再更新并提交 `release.json` 的版本和哈希。

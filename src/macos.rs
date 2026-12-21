@@ -147,22 +147,7 @@ impl Sensors {
         if let Some(freq) = num("cpuMHz") {
             s.ghz = freq / 1000.;
         }
-        if let Some(types) = data["coreTypes"]
-            .as_array()
-            .filter(|v| v.len() == s.cores.len())
-        {
-            let mut order: Vec<_> = (0..types.len()).collect();
-            order.sort_by_key(|&i| types[i] != "P");
-            if types.iter().all(|kind| kind == "P" || kind == "E") {
-                let count = types.iter().filter(|kind| **kind == "P").count();
-                s.performance_cores = (count > 0 && count < types.len()).then_some(count);
-            }
-            s.groups = order
-                .chunk_by(|&a, &b| types[a] == types[b])
-                .map(|g| g.len())
-                .collect();
-            s.cores = order.iter().map(|&i| s.cores[i]).collect();
-        }
+        s.group_apple_cores(&data["cpuTopology"]);
         let mem = &data["memory"];
         if let Some(used) = mem["used"].as_u64() {
             s.used = used;

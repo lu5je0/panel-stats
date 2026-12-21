@@ -684,33 +684,24 @@ impl Panel {
             .justify_between()
             .h(px(26.))
             .child(strong(model, 12.5).truncate().flex_1().min_w_0());
-        let split = s
-            .performance_cores
-            .filter(|&p| p > 0 && p < s.cores.len() && s.cores.len() <= 12);
-        if split.is_some()
-            && let Some(volts) = s.hw.volts
-        {
+        let split = s.core_kinds.len() >= 2 && s.core_kinds.len() == s.groups.len();
+        if split && let Some(volts) = s.hw.volts {
             cpu = cpu.child(label(format!("{volts:.3} V"), 11., MUTED).mr(px(12.)));
         }
         if s.ghz > 0. {
             cpu = cpu.child(label(format!("{:.2} GHz", s.ghz), 12., BLUE));
         }
-        let caption = if let Some(p) = split {
-            let e = s.cores.len() - p;
+        let caption = if split {
+            let layout = chart::AppleLayout::new(s.cores.len(), true);
             row()
                 .h(px(20.))
                 .justify_center()
-                .gap(px(26.))
-                .child(
-                    label(format!("{p} 个性能核"), 11., MUTED)
-                        .w(px(chart::apple_group_width(p, true)))
-                        .text_center(),
-                )
-                .child(
-                    label(format!("{e} 个能效核"), 11., MUTED)
-                        .w(px(chart::apple_group_width(e, true)))
-                        .text_center(),
-                )
+                .gap(px(layout.tier_gap))
+                .children(s.core_kinds.iter().zip(&s.groups).map(|(kind, &count)| {
+                    label(format!("{count} 个{}", kind.label()), 11., MUTED)
+                        .w(px(layout.width(count)))
+                        .text_center()
+                }))
         } else {
             row()
                 .h(px(20.))

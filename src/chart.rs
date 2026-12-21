@@ -504,16 +504,33 @@ impl Plot {
     }
 }
 
-// Keep small Apple Silicon groups centered instead of stretching eight
-// bars to fill a chart sized for desktop CPUs with many more threads.
-pub fn apple_group_width(count: usize, detail: bool) -> f32 {
-    let (bar, gap) = if detail { (13., 6.) } else { (9., 4.) };
-    (count as f32 * (bar + gap) - gap).max(0.)
+// The detail captions and bars use the same spacing. Leave more room
+// between tiers than between cores, even on the 18-core M5 Pro.
+pub struct AppleLayout {
+    bar: f32,
+    gap: f32,
+    pub tier_gap: f32,
+}
+
+impl AppleLayout {
+    pub fn new(count: usize, detail: bool) -> Self {
+        let (bar, gap, tier_gap) = match (detail, count <= 12) {
+            (true, true) => (13., 6., 26.),
+            (false, true) => (9., 4., 16.),
+            (true, false) => (13., 4., 20.),
+            (false, false) => (6., 2., 10.),
+        };
+        Self { bar, gap, tier_gap }
+    }
+
+    pub fn width(&self, count: usize) -> f32 {
+        (count as f32 * (self.bar + self.gap) - self.gap).max(0.)
+    }
 }
 
 pub fn cores(s: &Sample, old: &[f32], elapsed: f32) -> impl IntoElement {
     let groups = s.groups.clone();
-    let apple = (cfg!(target_os = "macos") || s.performance_cores.is_some()) && s.cores.len() <= 12;
+    let apple = !s.core_kinds.is_empty() || (cfg!(target_os = "macos") && s.cores.len() <= 12);
     let fraction = 1. - (1. - (elapsed / 0.24).min(1.)).powi(3);
     let values: Vec<f32> = s
         .cores
@@ -534,23 +551,20 @@ pub fn cores(s: &Sample, old: &[f32], elapsed: f32) -> impl IntoElement {
             let h: f32 = b.size.height.into();
             let n = values.len() as f32;
             let detail = h > 30.;
-            let gap = if apple {
-                if detail { 6. } else { 4. }
+            let (gap, major, max_bar) = if apple {
+                let layout = AppleLayout::new(values.len(), detail);
+                (layout.gap, layout.tier_gap - layout.gap, layout.bar)
             } else {
-                (w / n * 0.22).min(2.)
+                let gap = (w / n * 0.22).min(2.);
+                (gap, gap, f32::INFINITY)
             };
-            let major = if apple && groups.len() == 2 {
-                (if detail { 26. } else { 16. }) - gap
-            } else if !apple && groups.iter().any(|g| *g > 1) {
-                gap
+            let major = if groups.iter().any(|&count| count > 1) {
+                major
             } else {
                 0.
             };
             let spaces = gap * (n - 1.) + major * groups.len().saturating_sub(1) as f32;
-            let mut bar = (w - spaces) / n;
-            if apple {
-                bar = bar.min(apple_group_width(1, detail));
-            }
+            let bar = ((w - spaces) / n).min(max_bar);
             let mut x = ((w - n * bar - spaces) / 2.).max(0.);
             let mut iter = values.iter();
             for count in groups {
@@ -577,9 +591,14 @@ pub fn cores(s: &Sample, old: &[f32], elapsed: f32) -> impl IntoElement {
 mod tests {
     use super::{Cpu, Duration, History, Instant, Network, Sample};
     #[test]
-    fn small_core_groups_leave_room_on_both_sides() {
-        assert_eq!(super::apple_group_width(4, false) * 2. + 16., 112.);
-        assert_eq!(super::apple_group_width(4, true) * 2. + 26., 166.);
+    fn apple_core_groups_fit_both_views() {
+        for (a, b, tile, detail) in [(4, 4, 112., 166.), (5, 10, 126., 267.), (6, 12, 150., 318.)] {
+            for (large, width) in [(false, tile), (true, detail)] {
+                let layout = super::AppleLayout::new(a + b, large);
+                assert_eq!(layout.width(a) + layout.tier_gap + layout.width(b), width);
+                assert!(width <= if large { 324. } else { 150. });
+            }
+        }
     }
 
     #[test]

@@ -54,6 +54,25 @@ pub struct Link {
     pub totals: [u64; 2],
 }
 
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
+pub enum CoreKind {
+    Super,
+    Performance,
+    Efficiency,
+}
+
+impl CoreKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Super => "超级核",
+            Self::Performance => "性能核",
+            Self::Efficiency => "能效核",
+        }
+    }
+}
+
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Sample {
     pub spec: String,
@@ -67,7 +86,8 @@ pub struct Sample {
     pub cpu: f32,
     pub cores: Vec<f32>,
     pub groups: Vec<usize>,
-    pub performance_cores: Option<usize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub core_kinds: Vec<CoreKind>,
     pub cpu_name: String,
     pub ghz: f32,
     pub used: u64,
@@ -82,6 +102,38 @@ pub struct Sample {
 }
 
 impl Sample {
+    #[cfg(any(target_os = "macos", test))]
+    pub fn group_apple_cores(&mut self, topology: &serde_json::Value) {
+        let Some(types) = topology["types"]
+            .as_array()
+            .filter(|v| v.len() == self.cores.len())
+        else {
+            return;
+        };
+        // M5 Pro/Max report P (Super) and M (Performance). Base M5 still
+        // reports P/E, so its fastest tier needs the sysctl name.
+        let has_super = topology["super"] == true || types.iter().any(|v| v == "M");
+        let mut cores = Vec::with_capacity(types.len());
+        for (kind, &usage) in types.iter().zip(&self.cores) {
+            let kind = match kind.as_str() {
+                Some("P") if has_super => CoreKind::Super,
+                Some("P" | "M") => CoreKind::Performance,
+                Some("E") => CoreKind::Efficiency,
+                _ => return,
+            };
+            cores.push((kind, usage));
+        }
+        // Keep logical CPU order inside each tier, including across refreshes.
+        cores.sort_by_key(|&(kind, _)| kind);
+        self.groups.clear();
+        self.core_kinds.clear();
+        for group in cores.chunk_by(|a, b| a.0 == b.0) {
+            self.groups.push(group.len());
+            self.core_kinds.push(group[0].0);
+        }
+        self.cores = cores.into_iter().map(|(_, usage)| usage).collect();
+    }
+
     pub fn memory(&self) -> f32 {
         self.used as f32 / self.total.max(1) as f32 * 100.
     }
@@ -234,6 +286,7 @@ impl Sampler {
             self.last_io.clear();
             sample.cores.clear();
             sample.groups.clear();
+            sample.core_kinds.clear();
         }
         #[cfg(target_os = "linux")]
         {
@@ -343,6 +396,59 @@ impl Sampler {
 mod tests {
     use super::*;
     use std::time::Duration;
+    fn apple_sample(types: &[&str], has_super: bool) -> Sample {
+        let mut sample = Sample {
+            cores: (0..types.len()).map(|id| id as f32).collect(),
+            groups: vec![1; types.len()],
+            ..Default::default()
+        };
+        sample.group_apple_cores(&serde_json::json!({"types": types, "super": has_super}));
+        sample
+    }
+
+    #[test]
+    fn m5_pro_keeps_usage_with_each_logical_cpu() {
+        for (super_count, perf_count) in [(5, 10), (6, 12)] {
+            let mut types = vec!["M"; perf_count];
+            types.extend(vec!["P"; super_count]);
+            let s = apple_sample(&types, true);
+            assert_eq!(s.groups, [super_count, perf_count]);
+            assert_eq!(s.core_kinds, [CoreKind::Super, CoreKind::Performance]);
+            let expected: Vec<_> = (perf_count..types.len())
+                .chain(0..perf_count)
+                .map(|i| i as f32)
+                .collect();
+            assert_eq!(s.cores, expected);
+            let ui: Sample = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+            assert_eq!(ui.core_kinds, s.core_kinds);
+            assert_eq!(ui.groups, s.groups);
+            assert_eq!(ui.cores, expected);
+        }
+    }
+
+    #[test]
+    fn apple_tiers_follow_the_cluster_and_perflevel_names() {
+        use CoreKind::*;
+        let kinds = ["E", "P", "E", "P"];
+        let legacy = apple_sample(&kinds, false);
+        assert_eq!(legacy.core_kinds, [Performance, Efficiency]);
+        assert_eq!(legacy.cores, [1., 3., 0., 2.]);
+        assert_eq!(apple_sample(&kinds, true).core_kinds, [Super, Efficiency]);
+        assert_eq!(
+            apple_sample(&["M", "P"], false).core_kinds,
+            [Super, Performance]
+        );
+    }
+
+    #[test]
+    fn unknown_or_incomplete_apple_topology_preserves_all_readings() {
+        let mut s = apple_sample(&["E", "P", "?"], false);
+        s.group_apple_cores(&serde_json::json!({"types": ["P", "M"]}));
+        assert!(s.core_kinds.is_empty());
+        assert_eq!(s.groups, [1, 1, 1]);
+        assert_eq!(s.cores, [0., 1., 2.]);
+    }
+
     #[test]
     fn background_skips_processes_and_expensive_sensors() {
         let req = Request {

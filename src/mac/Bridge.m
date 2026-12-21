@@ -5,6 +5,7 @@
 #import <IOKit/IOKitKeys.h>
 #import <libproc.h>
 #import <CoreWLAN/CoreWLAN.h>
+#import <string.h>
 #import <sys/resource.h>
 #import <SystemConfiguration/SystemConfiguration.h>
 #import <ifaddrs.h>
@@ -155,9 +156,9 @@ static NSString *cpuName(void) {
     return name;
 }
 
-// 只按明确的逻辑 CPU 编号匹配类型，不能从枚举顺序推断性能核和能效核。
-static NSArray *coreTypes(void) {
-    static NSArray *types;
+// 只按明确的逻辑 CPU 编号匹配类型，避免枚举顺序与占用率数组错位。
+static NSDictionary *cpuTopology(void) {
+    static NSDictionary *topology;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         io_registry_entry_t cpus = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/cpus");
@@ -176,8 +177,7 @@ static NSArray *coreTypes(void) {
             IOObjectRelease(child);
             if ([index isKindOfClass:NSNumber.class] && [type isKindOfClass:NSData.class] && type.length) {
                 char kind = *(const char *)type.bytes;
-                if (kind == 'P' || kind == 'E')
-                    byID[index] = kind == 'P' ? @"P" : @"E";
+                byID[index] = [NSString stringWithFormat:@"%c", kind];
             }
         }
         IOObjectRelease(children);
@@ -187,9 +187,14 @@ static NSArray *coreTypes(void) {
                 return;
             [ordered addObject:byID[@(i)]];
         }
-        types = ordered;
+        // 同一个 P 标记在不同代芯片上可能表示性能核或超级核。
+        char name[64] = {};
+        size_t size = sizeof(name) - 1;
+        BOOL superCore = sysctlbyname("hw.perflevel0.name", name, &size, NULL, 0) == 0 &&
+                         strcmp(name, "Super") == 0;
+        topology = @{@"types": ordered, @"super": @(superCore)};
     });
-    return types;
+    return topology;
 }
 
 static void readSwapAndPressure(NSMutableDictionary *result) {
@@ -353,7 +358,7 @@ char *panel_sample(bool active, bool network, bool cpu, bool disk, bool gpu, boo
             }
         }
         if (active && cpu)
-            result[@"coreTypes"] = coreTypes();
+            result[@"cpuTopology"] = cpuTopology();
         if (cpuDetail)
             result[@"cpuName"] = cpuName();
         if (memory) {

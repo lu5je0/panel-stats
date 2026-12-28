@@ -43,7 +43,7 @@ Wi-Fi 显示发送侧链路速率。macOS 读取当前 Wi-Fi 名称需要定位�
 
 ## Nix 安装
 
-支持 x86_64 Linux 上的 GNOME Shell 51 和 Apple Silicon Mac。默认包从 [GitHub Releases](https://github.com/lu5je0/panel-stats/releases) 下载匹配平台的预编译文件，按 `release.json` 校验 SHA-256。Linux 包包含扩展和 Rust 程序，macOS 包包含已做本地签名的应用。
+支持 x86_64 Linux 上的 GNOME Shell 51 和 Apple Silicon Mac。Nix 默认从源码构建。使用 `github:lu5je0/panel-stats#prebuilt` 可下载匹配平台的预编译文件，按 `release.json` 校验 SHA-256。Linux 包包含扩展和 Rust 程序，macOS 包包含已做本地签名的应用。
 
 ```sh
 nix build github:lu5je0/panel-stats
@@ -78,7 +78,12 @@ nix develop -c bash linux/dev.sh
 
 检查 TypeScript 类型需要在 `nix develop` 环境下执行 `npm ci --prefix linux --ignore-scripts` 和 `tsc -p linux`。
 
-使用 `nix build .#source` 从源码构建完整应用。Rust 依赖在 Nix store 中单独缓存。
+使用 `nix build` 或 `nix build .#source` 构建完整应用。Nix 根据 `Cargo.lock` 逐个校验和缓存 crate 源码，单独缓存整组依赖的编译结果。只改应用代码或版本号时，两层都可复用。要在 Nix 垃圾回收后保留这两层缓存，执行以下命令并保留生成的链接。
+
+```sh
+nix build .#panel-stats-crates -o result-crates
+nix build .#panel-stats-deps -o result-deps
+```
 
 ## 发布
 

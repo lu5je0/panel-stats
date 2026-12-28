@@ -18,7 +18,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "gnome-shell-extension-panel-stats";
-  version = "1";
+  inherit (panel) version;
   inherit src;
   nativeBuildInputs = [
     typescript
@@ -50,7 +50,8 @@ stdenvNoCC.mkDerivation {
     substituteInPlace extension.js \
       --replace-fail '@panel-stats-gpui@' "${panel}/bin/panel-stats-gpui"
     dest="$out/share/gnome-shell/extensions/${uuid}"
-    mkdir -p "$dest"
+    mkdir -p "$dest" "$out/bin"
+    ln -s ${panel}/bin/panel-stats-gpui "$out/bin/panel-stats-gpui"
     cp extension.js linux/${uuid}/{metadata.json,stylesheet.css} "$dest/"
     runHook postInstall
   '';

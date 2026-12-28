@@ -15,12 +15,16 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          panel-stats = pkgs.callPackage ./prebuilt.nix { };
+          panel = pkgs.callPackage ./rust.nix { };
+          panel-stats = pkgs.callPackage ./default.nix { inherit panel; };
         in
         {
           inherit panel-stats;
           default = panel-stats;
-          source = pkgs.callPackage ./default.nix { };
+          source = panel-stats;
+          prebuilt = pkgs.callPackage ./prebuilt.nix { };
+          panel-stats-crates = panel.crates;
+          panel-stats-deps = panel.dependencies;
         }
       );
       devShells = eachSystem (system: {

@@ -20,7 +20,7 @@
 
 ## 安装
 
-支持 GNOME Shell 51（x86_64）和 Apple 芯片的 Mac。使用 Nix 安装预编译包。
+支持 GNOME Shell 51（x86_64）和 Apple 芯片的 Mac。Nix 默认从源码构建。需要预编译包时，使用 `github:lu5je0/panel-stats#prebuilt`。
 
 ```sh
 nix profile add github:lu5je0/panel-stats

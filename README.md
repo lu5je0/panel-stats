@@ -20,7 +20,8 @@ Click a card to explore up to an hour of history, check temperatures, or find wh
 
 ## Install
 
-On GNOME Shell 51 (x86_64) or Apple silicon, run the following with Nix.
+On GNOME Shell 51 (x86_64) or Apple silicon, Nix builds from source by default.
+For the prebuilt release, use `github:lu5je0/panel-stats#prebuilt`.
 
 ```sh
 nix profile add github:lu5je0/panel-stats
@@ -30,6 +31,10 @@ nix profile add github:lu5je0/panel-stats
 - **macOS** — Run `panel-stats`. The app is ad hoc signed and has no Apple notarization.
 
 ## Develop
+
+Run `nix build` for the complete application. To keep both caches across Nix
+garbage collection, run `nix build .#panel-stats-crates -o result-crates` and
+`nix build .#panel-stats-deps -o result-deps` and keep the links.
 
 ```sh
 nix develop -c cargo build --locked

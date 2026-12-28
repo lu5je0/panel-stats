@@ -1,5 +1,7 @@
 /target/
 /linux/node_modules/
 /result
+/result-crates
+/result-deps
 /.direnv/
 /.DS_Store

@@ -11,7 +11,7 @@
 
 stdenv.mkDerivation {
   pname = "panel-stats";
-  version = "1";
+  inherit (panel) version;
   inherit src;
   nativeBuildInputs = [
     libicns

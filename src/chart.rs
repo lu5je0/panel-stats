@@ -48,9 +48,17 @@ impl Card {
             Fan => 0x97caca,
         }
     }
+    pub fn series_colors(self) -> impl Iterator<Item = u32> {
+        let second = match self {
+            Cpu => Some(MINT),
+            Network | Disk => Some(0x86b7ff),
+            _ => None,
+        };
+        std::iter::once(self.color()).chain(second)
+    }
     pub fn values(self, s: &Sample) -> Option<[f32; 2]> {
         let v = match self {
-            Cpu => s.cpu,
+            Cpu => return s.cpu_split,
             Memory => s.memory(),
             Network => return s.network,
             Disk => return s.disk,
@@ -475,13 +483,7 @@ impl Plot {
                 if self.points.len() < 2 && self.throttle.is_none() {
                     return;
                 }
-                let colors = [self.card.color(), 0x86b7ff];
-                let n = if matches!(self.card, Network | Disk) {
-                    2
-                } else {
-                    1
-                };
-                for (i, &color) in colors.iter().enumerate().take(n) {
+                for (i, color) in self.card.series_colors().enumerate() {
                     paint_series(
                         win,
                         b,
@@ -602,6 +604,43 @@ mod tests {
     }
 
     #[test]
+    fn cpu_detail_keeps_user_and_system_separate_across_reopens() {
+        let now = Instant::now();
+        let mut history = History::default();
+        // The first CPU sample has no counter delta yet.
+        history.record(
+            &Sample {
+                cpu: 67.,
+                ..Default::default()
+            },
+            now - Duration::from_secs(4),
+        );
+        for (age, user, system) in [(2, 35., 15.), (0, 8., 20.)] {
+            let mut sample = Sample {
+                cpu: user + system,
+                cpu_split: Some([user, system]),
+                ..Default::default()
+            };
+            sample.hw.throttle = Some(super::Throttle::Percent(7.));
+            history.record(&sample, now - Duration::from_secs(age));
+        }
+        let mut restored = History::default();
+        restored.restore(&history.seed());
+        for span in [60, 300, 3600] {
+            let plot = restored.detail(Cpu, span);
+            assert_eq!(plot.max, 100.);
+            assert_eq!(plot.throttle_peak(), Some(7.));
+            assert_eq!(plot.points.len(), 2);
+            assert_eq!(plot.points[0], (1., [8., 20.]));
+            assert_eq!(plot.points[1].1, [35., 15.]);
+            assert_eq!(
+                plot.card.series_colors().collect::<Vec<_>>(),
+                [super::BLUE, super::MINT]
+            );
+        }
+    }
+
+    #[test]
     fn throttle_overlay_is_scoped_to_visible_cpu_events() {
         use super::{Gpu, Throttle::*};
         let mut history = History::default();
@@ -629,6 +668,7 @@ mod tests {
         let mut history = History::default();
         let now = Instant::now();
         let mut sample = Sample {
+            cpu_split: Some([15., 5.]),
             network: Some([1., 2.]),
             ..Default::default()
         };
@@ -745,6 +785,7 @@ mod tests {
             (1, Some(51.)),
         ] {
             let mut sample = Sample::default();
+            sample.cpu_split = Some([15., 5.]);
             sample.hw.cpu_temp = temp;
             sample.hw.cpu_package = temp;
             sample.hw.gpu_temp = Some(38.);

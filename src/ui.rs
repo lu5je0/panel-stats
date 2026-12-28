@@ -175,6 +175,7 @@ impl Panel {
         let s = &self.sample;
         match card {
             Cpu if s.ghz > 0. => format!("{:.0}% · {:.2} GHz", s.cpu, s.ghz),
+            Cpu => card.label(s.cpu),
             Network => s
                 .links
                 .first()
@@ -549,12 +550,19 @@ impl Panel {
                 ));
             }
         } else if card == Cpu {
-            let split = self
-                .sample
-                .cpu_split
-                .map(|[user, sys]| format!("用户  {user:.0}%    系统  {sys:.0}%"))
-                .unwrap_or_default();
-            legend = legend.child(label(split, 11.5, MUTED)).child(label(
+            for (i, (name, color)) in ["用户", "系统"]
+                .into_iter()
+                .zip(card.series_colors())
+                .enumerate()
+            {
+                let value = self
+                    .sample
+                    .cpu_split
+                    .map(|v| card.label(v[i]))
+                    .unwrap_or_else(|| "–".into());
+                legend = legend.child(label(format!("{name}  {value}"), 11.5, color));
+            }
+            legend = legend.child(label(
                 format!("功率  {}", reading(self.sample.hw.watts, "W")),
                 11.5,
                 MUTED,
@@ -596,15 +604,7 @@ impl Panel {
             row()
                 .h(px(18.))
                 .gap(px(6.))
-                .child(div().w(px(13.)).h(px(2.)).bg(rgb(BLUE)))
-                .child(label("CPU 使用率", 11., MUTED))
-                .child(
-                    div()
-                        .ml(px(6.))
-                        .w(px(13.))
-                        .h(px(2.))
-                        .bg(rgb(chart::THERMAL_RED)),
-                )
+                .child(div().w(px(13.)).h(px(2.)).bg(rgb(chart::THERMAL_RED)))
                 .child(label(format!("热降频 {current}"), 11., chart::THERMAL_RED))
                 .child(div().flex_1())
                 .child(label(
